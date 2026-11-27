@@ -6,6 +6,7 @@ dotenv.config({ path: Path.join(process.cwd(), ".env") });
 export default {
   port: process.env.PORT,
   app_url: process.env.APP_URL,
+  frontend_url: process.env.FRONTEND_URL,
   connection_string: process.env.DATABASE_URL,
   admin_email:process.env.ADMIN_EMAIL!,
   admin_password:process.env.ADMIN_PASSWORD!,

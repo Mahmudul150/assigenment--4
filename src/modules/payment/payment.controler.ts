@@ -22,7 +22,17 @@ const confirmPayment = catchAsync(async (req:Request, res:Response,next:NextFunc
     const payload = req.body as Buffer;
     const signature = req.headers["stripe-signature"];
 
-   await paymentService.confirmPayment(payload  , signature as string);
+    if (!signature || typeof signature !== "string") {
+      sendResponse(res, {
+        success: false,
+        statusCode: httpStatus.BAD_REQUEST,
+        message: "Missing Stripe signature.",
+        data: null,
+      });
+      return;
+    }
+
+   await paymentService.confirmPayment(payload, signature);
 
   sendResponse(res, {
     success: true,
@@ -31,6 +41,33 @@ const confirmPayment = catchAsync(async (req:Request, res:Response,next:NextFunc
     data: {
 
     }
+  });
+});
+
+const verifyPayment = catchAsync(async (req:Request, res:Response,next:NextFunction) => {
+  const customerId = req.user?.id;
+  const sessionId = String(req.body?.sessionId ?? "");
+
+  if (!sessionId) {
+    sendResponse(res, {
+      success: false,
+      statusCode: httpStatus.BAD_REQUEST,
+      message: "Missing sessionId.",
+      data: null,
+    });
+    return;
+  }
+
+  const result = await paymentService.verifyPaymentSession(
+    sessionId,
+    customerId as string
+  );
+
+  sendResponse(res, {
+    success: result.verified,
+    statusCode: httpStatus.OK,
+    message: result.verified ? "Payment verified successfully" : result.reason,
+    data: result,
   });
 });
 
@@ -49,6 +86,22 @@ const getPaymentHistory = catchAsync(async (req:Request, res:Response,next:NextF
   });
 });
 
+
+const getPaymentByRentalId = catchAsync(async (req:Request, res:Response,next:NextFunction) => {
+  const customerId = req.user?.id;
+  const rentalOrderId = req.params.rentalId;
+  const result = await paymentService.getPaymentByRentalId(
+    rentalOrderId as string,
+    customerId as string
+  );
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Payment retrieved successfully",
+    data: result,
+  });
+});
 
 const getPaymentDetails = catchAsync(async (req:Request, res:Response,next:NextFunction) => {
   const customerId = req.user?.id;
@@ -70,6 +123,8 @@ const getPaymentDetails = catchAsync(async (req:Request, res:Response,next:NextF
 export const paymentController = {
     createPayment,
     confirmPayment,
+    verifyPayment,
     getPaymentHistory,
-  getPaymentDetails,
+    getPaymentByRentalId,
+    getPaymentDetails,
 }
